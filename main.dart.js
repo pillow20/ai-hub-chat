@@ -28542,7 +28542,7 @@ $S:2}
 A.axR.prototype={
 $1(a){var s=A.dk().b
 s=s==null?null:s.canvasKitBaseUrl
-return(s==null?"https://www.gstatic.com/flutter-canvaskit/a10d8ac38de835021c8d2f920dbf50a920ccc030/":s)+a},
+return(s==null?"https://www.gstatic.com/flutter-canvaskit/0cd610717bde95fd88343c64f81c11ba4e5c0010/":s)+a},
 $S:40}
 A.O5.prototype={
 gB(a){var s=this.a
@@ -94120,7 +94120,7 @@ N(a){var s=null
 return new A.B3(B.Ea,"AI Chat",A.vV(B.an,B.cO,B.Ek,B.cN,A.aFi(new A.ha(4,A.fq(12),B.m),s,s,new A.ha(4,A.fq(12),B.BF),B.jo,!0,new A.ha(4,A.fq(12),B.BE),B.Uv),B.n5,B.jw,s),!1,s)}}
 A.yH.prototype={
 ao(){var s=$.aC(),r=t.N,q=t.m0
-return new A.EQ(new A.ri(B.ii,s),new A.ri(B.ii,s),new A.ri(B.ii,s),A.vj(0),A.b([A.ap(["name","GPT OSS 120B (Free)","id","openai/gpt-oss-120b:free"],r,r),A.ap(["name","Gemma 4 31B (Free)","id","google/gemma-4-31b-it:free"],r,r),A.ap(["name","Free Models (Free)","id","openrouter/free"],r,r),A.ap(["name","Nvidia Nemotron 3 (Free)","id","nvidia/nemotron-3-nano-30b-a3b:free"],r,r),A.ap(["name","GPT-OSS 20b (free)","id","openai/gpt-oss-20b:free"],r,r),A.ap(["name","North Mini Code","id","cohere/north-mini-code:free"],r,r),A.ap(["name","Gemma 4 26B A4B","id","google/gemma-4-26b-a4b-it:free"],r,r),A.ap(["name","Poolside Laguna M1","id","poolside/laguna-m.1:free"],r,r)],q),A.b([],q))}}
+return new A.EQ(new A.ri(B.ii,s),new A.ri(B.ii,s),new A.ri(B.ii,s),A.vj(0),A.b([A.ap(["name","Poolside: Laguna S 2.1 (free)","id","inclusionai/ling-3.0-flash:free"],r,r),A.ap(["name","Gemma 4 31B (Free)","id","google/gemma-4-31b-it:free"],r,r),A.ap(["name","Free Models (Free)","id","openrouter/free"],r,r),A.ap(["name","Nvidia Nemotron 3 (Free)","id","nvidia/nemotron-3-nano-30b-a3b:free"],r,r),A.ap(["name","GPT-OSS 20b (free)","id","openai/gpt-oss-20b:free"],r,r),A.ap(["name","North Mini Code","id","cohere/north-mini-code:free"],r,r),A.ap(["name","Gemma 4 26B A4B","id","google/gemma-4-26b-a4b-it:free"],r,r),A.ap(["name","Poolside Laguna M1","id","poolside/laguna-m.1:free"],r,r)],q),A.b([],q))}}
 A.EQ.prototype={
 gG7(){var s=this.w
 return s===$?this.w=A.lf(!0,null,!0,!0,null,new A.aoG(this),!1):s},
