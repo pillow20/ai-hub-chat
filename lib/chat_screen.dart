@@ -39,7 +39,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _autoFocus = true;
 
   final List<Map<String, String>> _models = [
-    {'name': 'Laguna S 2.1 (free)', 'id': 'inclusionai/ling-3.0-flash:free'},
+    {'name': ' Nematron-3.5 (free)', 'id': 'nvidia/nemotron-3.5-super-vl:free'},
     {'name': 'Gemma 4 31B (Free)', 'id': 'google/gemma-4-31b-it:free'},
     {'name': 'Free Models (Free)', 'id': 'openrouter/free'},
     {
