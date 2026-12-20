@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
-import 'dart:convert'; 
+import 'dart:convert';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'dart:html' as html;
-import 'widgets/code_block_builder.dart'; 
+import 'widgets/code_block_builder.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -21,7 +21,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
   late final FocusNode _messageFocusNode = FocusNode(
     onKeyEvent: (node, event) {
-      if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.enter) {
+      if (event is KeyDownEvent &&
+          event.logicalKey == LogicalKeyboardKey.enter) {
         if (HardwareKeyboard.instance.isShiftPressed) {
           return KeyEventResult.ignored;
         }
@@ -33,18 +34,21 @@ class _ChatScreenState extends State<ChatScreen> {
   );
 
   double _temperature = 0.7;
-  int _maxTokens = 4000; // По умолчанию 4000, максимум теперь 8000
+  int _maxTokens = 4000;
   bool _isLoading = false;
   bool _autoFocus = true;
 
   final List<Map<String, String>> _models = [
-    {'name': 'Laguna S 2.1 (free)','id':'inclusionai/ling-3.0-flash:free'},
+    {'name': 'Laguna S 2.1 (free)', 'id': 'inclusionai/ling-3.0-flash:free'},
     {'name': 'Gemma 4 31B (Free)', 'id': 'google/gemma-4-31b-it:free'},
     {'name': 'Free Models (Free)', 'id': 'openrouter/free'},
-    {'name': 'Nvidia Nemotron 3 (Free)', 'id': 'nvidia/nemotron-3-nano-30b-a3b:free'},
+    {
+      'name': 'Nvidia Nemotron 3 (Free)',
+      'id': 'nvidia/nemotron-3-nano-30b-a3b:free'
+    },
     {'name': 'Z.ai (free)', 'id': 'z-ai/glm-5.3:free'},
     {'name': 'Flint-v1.1', 'id': 'recursive/flint-v1.1:free'},
-    {'name': 'Gemma 4 26B A4B','id': 'google/gemma-4-26b-a4b-it:free'},
+    {'name': 'Gemma 4 26B A4B', 'id': 'google/gemma-4-26b-a4b-it:free'},
     {'name': 'Intelect4', 'id': 'prime-intellect/intellect-4:free'},
   ];
 
@@ -63,13 +67,19 @@ class _ChatScreenState extends State<ChatScreen> {
     final systemPrompt = _systemPromptController.text.trim();
 
     if (text.isEmpty) return;
+
     if (apiKey.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: const Color(0xFFCF6679),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          content: const Text('Введите OpenRouter API ключ', style: TextStyle(color: Colors.white)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+          content: const Text(
+            'Введите OpenRouter API ключ',
+            style: TextStyle(color: Colors.white),
+          ),
         ),
       );
       return;
@@ -80,14 +90,21 @@ class _ChatScreenState extends State<ChatScreen> {
       _messageController.clear();
       _isLoading = true;
     });
+
     _scrollToBottom();
 
     try {
       final List<Map<String, dynamic>> apiMessages = [];
+
       if (systemPrompt.isNotEmpty) {
         apiMessages.add({'role': 'system', 'content': systemPrompt});
       }
-      apiMessages.addAll(_messages.map((m) => {'role': m['role'], 'content': m['content']}).toList());
+
+      apiMessages.addAll(
+        _messages
+            .map((m) => {'role': m['role'], 'content': m['content']})
+            .toList(),
+      );
 
       final response = await http.post(
         Uri.parse('https://openrouter.ai/api/v1/chat/completions'),
@@ -100,7 +117,7 @@ class _ChatScreenState extends State<ChatScreen> {
         body: jsonEncode({
           'model': _selectedModel,
           'temperature': _temperature,
-          'max_tokens': _maxTokens, // Передаем лимит токенов в API
+          'max_tokens': _maxTokens,
           'messages': apiMessages,
         }),
       );
@@ -108,19 +125,33 @@ class _ChatScreenState extends State<ChatScreen> {
       if (response.statusCode == 200) {
         final data = jsonDecode(utf8.decode(response.bodyBytes));
         final reply = data['choices'][0]['message']['content'].toString();
-        setState(() => _messages.add({'role': 'assistant', 'content': reply}));
+
+        setState(() {
+          _messages.add({'role': 'assistant', 'content': reply});
+        });
       } else {
         final errorData = jsonDecode(response.body);
-        setState(() => _messages.add({
-              'role': 'assistant',
-              'content': 'Ошибка: ${response.statusCode}\n${errorData['error']?['message'] ?? response.body}'
-            }));
+
+        setState(() {
+          _messages.add({
+            'role': 'assistant',
+            'content':
+                'Ошибка: ${response.statusCode}\n${errorData['error']?['message'] ?? response.body}'
+          });
+        });
       }
     } catch (e) {
-      setState(() => _messages.add({'role': 'assistant', 'content': 'Ошибка соединения: $e'}));
+      setState(() {
+        _messages.add({
+          'role': 'assistant',
+          'content': 'Ошибка соединения: $e'
+        });
+      });
     } finally {
       setState(() => _isLoading = false);
+
       _scrollToBottom();
+
       if (_autoFocus) {
         _messageFocusNode.requestFocus();
       }
@@ -161,17 +192,31 @@ class _ChatScreenState extends State<ChatScreen> {
                 color: const Color(0xFF9D4EDD).withOpacity(0.15),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.auto_awesome, color: Color(0xFFB56576), size: 20),
+              child: const Icon(
+                Icons.auto_awesome,
+                color: Color(0xFFB56576),
+                size: 20,
+              ),
             ),
             const SizedBox(width: 12),
-            const Text('AI HUB Chat', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: 0.3)),
+            const Text(
+              'AI HUB Chat',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.3,
+              ),
+            ),
           ],
         ),
         elevation: 0,
         backgroundColor: const Color(0xFF161618),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(color: const Color(0xFF242427), height: 1),
+          child: Container(
+            color: const Color(0xFF242427),
+            height: 1,
+          ),
         ),
       ),
       body: Column(
@@ -183,26 +228,39 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.chat_bubble_outline_rounded, size: 48, color: Colors.grey.withOpacity(0.4)),
+                        Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 48,
+                          color: Colors.grey.withOpacity(0.4),
+                        ),
                         const SizedBox(height: 16),
                         Text(
                           'Начните диалог с нейросетью...',
-                          style: TextStyle(color: Colors.grey.withOpacity(0.6), fontSize: 15),
+                          style: TextStyle(
+                            color: Colors.grey.withOpacity(0.6),
+                            fontSize: 15,
+                          ),
                         ),
                       ],
                     ),
                   )
                 : ListView.builder(
                     controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 20,
+                    ),
                     itemCount: _messages.length,
-                    itemBuilder: (context, index) => _buildChatBubble(_messages[index]),
+                    itemBuilder: (context, index) =>
+                        _buildChatBubble(_messages[index]),
                   ),
           ),
           if (_isLoading)
             const LinearProgressIndicator(
               backgroundColor: Colors.transparent,
-              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF9D4EDD)),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                Color(0xFF9D4EDD),
+              ),
               minHeight: 2,
             ),
           _buildInputPanel(),
@@ -214,13 +272,18 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _buildSettingsPanel() {
     return Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      data: Theme.of(context).copyWith(
+        dividerColor: Colors.transparent,
+      ),
       child: Container(
         margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
         decoration: BoxDecoration(
           color: const Color(0xFF161618),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF242427), width: 1),
+          border: Border.all(
+            color: const Color(0xFF242427),
+            width: 1,
+          ),
         ),
         child: ExpansionTile(
           iconColor: const Color(0xFF9D4EDD),
@@ -229,7 +292,14 @@ class _ChatScreenState extends State<ChatScreen> {
             children: [
               Icon(Icons.tune, size: 18, color: Colors.grey),
               SizedBox(width: 10),
-              Text('Параметры конфигурации', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Colors.white70)),
+              Text(
+                'Параметры конфигурации',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white70,
+                ),
+              ),
             ],
           ),
           children: [
@@ -237,7 +307,11 @@ class _ChatScreenState extends State<ChatScreen> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               child: Column(
                 children: [
-                  const Divider(color: Color(0xFF242427), height: 1, thickness: 1),
+                  const Divider(
+                    color: Color(0xFF242427),
+                    height: 1,
+                    thickness: 1,
+                  ),
                   const SizedBox(height: 16),
                   TextField(
                     controller: _apiKeyController,
@@ -258,8 +332,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  
-                  // 1. Модель и Креативность в одну строку
+
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -271,16 +344,27 @@ class _ChatScreenState extends State<ChatScreen> {
                           dropdownColor: const Color(0xFF1E1E22),
                           decoration: const InputDecoration(
                             labelText: 'Модель',
-                            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
                           ),
                           items: _models
-                              .map((m) => DropdownMenuItem<String>(
-                                    value: m['id'],
-                                    child: Text(m['name']!, style: const TextStyle(fontSize: 14), overflow: TextOverflow.ellipsis),
-                                  ))
+                              .map(
+                                (m) => DropdownMenuItem<String>(
+                                  value: m['id'],
+                                  child: Text(
+                                    m['name']!,
+                                    style: const TextStyle(fontSize: 14),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              )
                               .toList(),
                           onChanged: (v) {
-                            if (v != null) setState(() => _selectedModel = v);
+                            if (v != null) {
+                              setState(() => _selectedModel = v);
+                            }
                           },
                         ),
                       ),
@@ -293,8 +377,21 @@ class _ChatScreenState extends State<ChatScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text('Креативность', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                                Text('${_temperature.toStringAsFixed(1)}', style: const TextStyle(fontSize: 12, color: Color(0xFF9D4EDD), fontWeight: FontWeight.bold)),
+                                const Text(
+                                  'Креативность',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                                Text(
+                                  '${_temperature.toStringAsFixed(1)}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF9D4EDD),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                               ],
                             ),
                             Slider(
@@ -304,53 +401,70 @@ class _ChatScreenState extends State<ChatScreen> {
                               divisions: 20,
                               activeColor: const Color(0xFF9D4EDD),
                               inactiveColor: const Color(0xFF2C2C35),
-                              onChanged: (v) => setState(() => _temperature = v),
+                              onChanged: (v) =>
+                                  setState(() => _temperature = v),
                             ),
                           ],
                         ),
                       ),
                     ],
                   ),
-                  
+
                   const SizedBox(height: 16),
-                  
-                  // 2. Ползунок длины ответа СТРОГО ПОД креативностью (на всю ширину)
+
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Длина ответа (макс. токенов)', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                          Text('$_maxTokens', style: const TextStyle(fontSize: 12, color: Color(0xFF9D4EDD), fontWeight: FontWeight.bold)),
+                          const Text(
+                            'Длина ответа (макс. токенов)',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey,
+                            ),
+                          ),
+                          Text(
+                            '$_maxTokens',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF9D4EDD),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ],
                       ),
                       Slider(
                         value: _maxTokens.toDouble(),
                         min: 500.0,
-                        max: 8000.0, // <-- ИЗМЕНЕНО НА 8000
-                        divisions: 75, // Шаги по 100 токенов
+                        max: 8000.0,
+                        divisions: 75,
                         activeColor: const Color(0xFF9D4EDD),
                         inactiveColor: const Color(0xFF2C2C35),
-                        onChanged: (v) => setState(() => _maxTokens = v.toInt()),
+                        onChanged: (v) =>
+                            setState(() => _maxTokens = v.toInt()),
                       ),
                     ],
                   ),
 
                   const SizedBox(height: 16),
-                  
-                  // 3. Переключатель автофокуса
+
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
                         'Автофокус на поле ввода',
-                        style: TextStyle(fontSize: 13, color: Colors.white70),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.white70,
+                        ),
                       ),
                       Switch(
                         value: _autoFocus,
                         activeColor: const Color(0xFF9D4EDD),
-                        onChanged: (value) => setState(() => _autoFocus = value),
+                        onChanged: (value) =>
+                            setState(() => _autoFocus = value),
                       ),
                     ],
                   ),
@@ -365,10 +479,12 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _buildChatBubble(Map<String, String> msg) {
     final isUser = msg['role'] == 'user';
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
-        mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment:
+            isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!isUser) ...[
@@ -378,22 +494,34 @@ class _ChatScreenState extends State<ChatScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFF161618),
                 shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFF242427)),
+                border: Border.all(
+                  color: const Color(0xFF242427),
+                ),
               ),
-              child: const Icon(Icons.smart_toy_outlined, size: 16, color: Color(0xFF9D4EDD)),
+              child: const Icon(
+                Icons.smart_toy_outlined,
+                size: 16,
+                color: Color(0xFF9D4EDD),
+              ),
             ),
           ],
           Flexible(
             child: Container(
               padding: const EdgeInsets.all(12),
-              constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.of(context).size.width * 0.78,
+              ),
               decoration: BoxDecoration(
-                color: isUser ? const Color(0xFF3A1C71) : const Color(0xFF161618),
+                color: isUser
+                    ? const Color(0xFF3A1C71)
+                    : const Color(0xFF161618),
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(16),
                   topRight: const Radius.circular(16),
-                  bottomLeft: isUser ? const Radius.circular(16) : Radius.zero,
-                  bottomRight: isUser ? Radius.zero : const Radius.circular(16),
+                  bottomLeft:
+                      isUser ? const Radius.circular(16) : Radius.zero,
+                  bottomRight:
+                      isUser ? Radius.zero : const Radius.circular(16),
                 ),
                 boxShadow: [
                   BoxShadow(
@@ -402,12 +530,55 @@ class _ChatScreenState extends State<ChatScreen> {
                     offset: const Offset(0, 2),
                   )
                 ],
-                border: isUser 
-                    ? Border.all(color: const Color(0xFF502799).withOpacity(0.5))
-                    : Border.all(color: const Color(0xFF242427)),
+                border: isUser
+                    ? Border.all(
+                        color: const Color(0xFF502799).withOpacity(0.5),
+                      )
+                    : Border.all(
+                        color: const Color(0xFF242427),
+                      ),
               ),
+
+              // ДОБАВЛЕНА ФУНКЦИЯ КОПИРОВАНИЯ ВАШИХ СООБЩЕНИЙ
               child: isUser
-                  ? Text(msg['content']!, style: const TextStyle(color: Color(0xFFF5F5F7), fontSize: 15, height: 1.35))
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          msg['content']!,
+                          style: const TextStyle(
+                            color: Color(0xFFF5F5F7),
+                            fontSize: 15,
+                            height: 1.35,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            InkWell(
+                              onTap: () => _copyToClipboard(
+                                msg['content']!,
+                                context,
+                              ),
+                              borderRadius: BorderRadius.circular(6),
+                              child: Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.05),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Icon(
+                                  Icons.copy_rounded,
+                                  size: 16,
+                                  color: Colors.white54,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    )
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -421,26 +592,45 @@ class _ChatScreenState extends State<ChatScreen> {
                           },
                           builders: {
                             'pre': CodeBlockBuilder(
-                              onDownload: (text, ext) => _downloadFile(text, ext, context),
-                              onCopy: (text) => _copyToClipboard(text, context),
+                              onDownload: (text, ext) =>
+                                  _downloadFile(text, ext, context),
+                              onCopy: (text) =>
+                                  _copyToClipboard(text, context),
                             ),
                           },
                           styleSheet: MarkdownStyleSheet(
-                            p: const TextStyle(color: Color(0xFFE4E4E7), fontSize: 15, height: 1.45),
+                            p: const TextStyle(
+                              color: Color(0xFFE4E4E7),
+                              fontSize: 15,
+                              height: 1.45,
+                            ),
                             code: const TextStyle(
-                              backgroundColor: Color(0xFF28282B), 
+                              backgroundColor: Color(0xFF28282B),
                               fontFamily: 'monospace',
                               fontSize: 13,
                               color: Color(0xFFF43F5E),
                             ),
-                            a: const TextStyle(color: Color(0xFF9D4EDD), decoration: TextDecoration.underline),
-                            listBullet: const TextStyle(color: Color(0xFF9D4EDD)),
+                            a: const TextStyle(
+                              color: Color(0xFF9D4EDD),
+                              decoration: TextDecoration.underline,
+                            ),
+                            listBullet: const TextStyle(
+                              color: Color(0xFF9D4EDD),
+                            ),
                             blockquoteDecoration: BoxDecoration(
                               color: const Color(0xFF3E2723),
-                              border: const Border(left: BorderSide(color: Color(0xFF9D4EDD), width: 4)),
+                              border: const Border(
+                                left: BorderSide(
+                                  color: Color(0xFF9D4EDD),
+                                  width: 4,
+                                ),
+                              ),
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            blockquote: const TextStyle(color: Colors.yellow, fontStyle: FontStyle.italic),
+                            blockquote: const TextStyle(
+                              color: Colors.yellow,
+                              fontStyle: FontStyle.italic,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -448,7 +638,10 @@ class _ChatScreenState extends State<ChatScreen> {
                           mainAxisAlignment: MainAxisAlignment.start,
                           children: [
                             InkWell(
-                              onTap: () => _copyToClipboard(msg['content']!, context),
+                              onTap: () => _copyToClipboard(
+                                msg['content']!,
+                                context,
+                              ),
                               borderRadius: BorderRadius.circular(6),
                               child: Container(
                                 padding: const EdgeInsets.all(6),
@@ -456,7 +649,11 @@ class _ChatScreenState extends State<ChatScreen> {
                                   color: Colors.white.withOpacity(0.05),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: const Icon(Icons.copy_rounded, size: 16, color: Colors.white54),
+                                child: const Icon(
+                                  Icons.copy_rounded,
+                                  size: 16,
+                                  color: Colors.white54,
+                                ),
                               ),
                             ),
                           ],
@@ -488,8 +685,12 @@ class _ChatScreenState extends State<ChatScreen> {
                 textInputAction: TextInputAction.newline,
                 style: const TextStyle(fontSize: 15),
                 decoration: const InputDecoration(
-                  hintText: 'Задайте вопрос... (Enter отправляет, Shift+Enter переносит)',
-                  contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  hintText:
+                      'Задайте вопрос... (Enter отправляет, Shift+Enter переносит)',
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                 ),
               ),
             ),
@@ -500,7 +701,11 @@ class _ChatScreenState extends State<ChatScreen> {
                 shape: BoxShape.circle,
               ),
               child: IconButton(
-                icon: const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 22),
+                icon: const Icon(
+                  Icons.arrow_upward_rounded,
+                  color: Colors.white,
+                  size: 22,
+                ),
                 onPressed: _isLoading ? null : _sendMessage,
               ),
             ),
@@ -516,12 +721,22 @@ class _ChatScreenState extends State<ChatScreen> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: const BoxDecoration(
         color: Color(0xFF0B0B0C),
-        border: Border(top: BorderSide(color: Color(0xFF161618), width: 1)),
+        border: Border(
+          top: BorderSide(
+            color: Color(0xFF161618),
+            width: 1,
+          ),
+        ),
       ),
       child: const Center(
         child: Text(
           'Разработчик: Алексей Агафонов',
-          style: TextStyle(color: Colors.white30, fontSize: 11, letterSpacing: 0.6, fontWeight: FontWeight.w400),
+          style: TextStyle(
+            color: Colors.white30,
+            fontSize: 11,
+            letterSpacing: 0.6,
+            fontWeight: FontWeight.w400,
+          ),
         ),
       ),
     );
@@ -530,6 +745,7 @@ class _ChatScreenState extends State<ChatScreen> {
   void _downloadFile(String text, String extension, BuildContext context) {
     try {
       String ext = extension.toLowerCase();
+
       if (ext == 'code' || ext == 'text') ext = 'txt';
       if (ext == 'python') ext = 'py';
       if (ext == 'javascript') ext = 'js';
@@ -547,6 +763,7 @@ class _ChatScreenState extends State<ChatScreen> {
         ..click();
 
       html.Url.revokeObjectUrl(url);
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
@@ -554,23 +771,37 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
       );
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ошибка скачивания: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Ошибка скачивания: $e'),
+        ),
+      );
     }
   }
 
   void _copyToClipboard(String text, BuildContext context) {
     Clipboard.setData(ClipboardData(text: text));
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
         backgroundColor: const Color(0xFF1E1E22),
         duration: const Duration(seconds: 2),
         content: const Row(
           children: [
-            Icon(Icons.check_circle_outline, color: Colors.green, size: 20),
+            Icon(
+              Icons.check_circle_outline,
+              color: Colors.green,
+              size: 20,
+            ),
             SizedBox(width: 10),
-            Text('Скопировано в буфер обмена', style: TextStyle(color: Colors.white70)),
+            Text(
+              'Скопировано в буфер обмена',
+              style: TextStyle(color: Colors.white70),
+            ),
           ],
         ),
       ),
