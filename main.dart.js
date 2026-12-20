@@ -95607,7 +95607,7 @@ R(a){var s=null
 return new A.B5(B.EJ,"AI Chat",A.w6(B.aq,B.cT,B.ES,B.cS,A.aG7(new A.hf(4,A.fu(12),B.n),s,s,new A.hf(4,A.fu(12),B.Ce),B.jp,!0,new A.hf(4,A.fu(12),B.Cd),B.VH),B.nn,B.jx,s),!1,s)}}
 A.yJ.prototype={
 ap(){var s=$.aC(),r=t.N,q=t.m0
-return new A.EY(new A.rp(B.ip,s),new A.rp(B.ip,s),new A.rp(B.ip,s),A.vx(0),A.b([A.aj(["name","Laguna S 2.1 (free)","id","inclusionai/ling-3.0-flash:free"],r,r),A.aj(["name","Gemma 4 31B (Free)","id","google/gemma-4-31b-it:free"],r,r),A.aj(["name","Free Models (Free)","id","openrouter/free"],r,r),A.aj(["name","Nvidia Nemotron 3 (Free)","id","nvidia/nemotron-3-nano-30b-a3b:free"],r,r),A.aj(["name","Z.ai (free)","id","z-ai/glm-5.3:free"],r,r),A.aj(["name","Flint-v1.1","id","recursive/flint-v1.1:free"],r,r),A.aj(["name","Gemma 4 26B A4B","id","google/gemma-4-26b-a4b-it:free"],r,r),A.aj(["name","Poolside Laguna M1","id","poolside/laguna-m.1:free"],r,r)],q),A.b([],q))}}
+return new A.EY(new A.rp(B.ip,s),new A.rp(B.ip,s),new A.rp(B.ip,s),A.vx(0),A.b([A.aj(["name","Laguna S 2.1 (free)","id","inclusionai/ling-3.0-flash:free"],r,r),A.aj(["name","Gemma 4 31B (Free)","id","google/gemma-4-31b-it:free"],r,r),A.aj(["name","Free Models (Free)","id","openrouter/free"],r,r),A.aj(["name","Nvidia Nemotron 3 (Free)","id","nvidia/nemotron-3-nano-30b-a3b:free"],r,r),A.aj(["name","Z.ai (free)","id","z-ai/glm-5.3:free"],r,r),A.aj(["name","Flint-v1.1","id","recursive/flint-v1.1:free"],r,r),A.aj(["name","Gemma 4 26B A4B","id","google/gemma-4-26b-a4b-it:free"],r,r),A.aj(["name","Intelect4","id","prime-intellect/intellect-4:free"],r,r)],q),A.b([],q))}}
 A.EY.prototype={
 gGD(){var s=this.w
 return s===$?this.w=A.lo(!0,null,!0,!0,null,new A.apd(this),!1):s},
