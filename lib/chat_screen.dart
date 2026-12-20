@@ -43,7 +43,7 @@ class _ChatScreenState extends State<ChatScreen> {
     {'name': 'Free Models (Free)', 'id': 'openrouter/free'},
     {'name': 'Nvidia Nemotron 3 (Free)', 'id': 'nvidia/nemotron-3-nano-30b-a3b:free'},
     {'name': 'Z.ai (free)', 'id': 'z-ai/glm-5.3:free'},
-    {'name': 'North Mini Code', 'id': 'cohere/north-mini-code:free'},
+    {'name': 'Flint-v1.1', 'id': 'recursive/flint-v1.1:free'},
     {'name': 'Gemma 4 26B A4B','id': 'google/gemma-4-26b-a4b-it:free'},
     {'name': 'Poolside Laguna M1', 'id': 'poolside/laguna-m.1:free'},
   ];
