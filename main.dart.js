@@ -95609,7 +95609,7 @@ R(a){var s=null
 return new A.B5(B.EL,"AI Chat",A.w6(B.ar,B.cT,B.EU,B.cS,A.aG8(new A.hg(4,A.eT(12),B.n),s,s,new A.hg(4,A.eT(12),B.Cg),B.jr,!0,new A.hg(4,A.eT(12),B.Cf),B.VH),B.nn,B.jz,s),!1,s)}}
 A.yJ.prototype={
 ap(){var s=$.aC(),r=t.N,q=t.m0
-return new A.EY(new A.rp(B.ir,s),new A.rp(B.ir,s),new A.rp(B.ir,s),A.vx(0),A.b([A.aj(["name","Laguna S 2.1 (free)","id","inclusionai/ling-3.0-flash:free"],r,r),A.aj(["name","Gemma 4 31B (Free)","id","google/gemma-4-31b-it:free"],r,r),A.aj(["name","Free Models (Free)","id","openrouter/free"],r,r),A.aj(["name","Nvidia Nemotron 3 (Free)","id","nvidia/nemotron-3-nano-30b-a3b:free"],r,r),A.aj(["name","Z.ai (free)","id","z-ai/glm-5.3:free"],r,r),A.aj(["name","Flint-v1.1","id","recursive/flint-v1.1:free"],r,r),A.aj(["name","Gemma 4 26B A4B","id","google/gemma-4-26b-a4b-it:free"],r,r),A.aj(["name","Intelect4","id","prime-intellect/intellect-4:free"],r,r)],q),A.b([],q))}}
+return new A.EY(new A.rp(B.ir,s),new A.rp(B.ir,s),new A.rp(B.ir,s),A.vx(0),A.b([A.aj(["name"," Nematron-3.5 (free)","id","nvidia/nemotron-3.5-super-vl:free"],r,r),A.aj(["name","Gemma 4 31B (Free)","id","google/gemma-4-31b-it:free"],r,r),A.aj(["name","Free Models (Free)","id","openrouter/free"],r,r),A.aj(["name","Nvidia Nemotron 3 (Free)","id","nvidia/nemotron-3-nano-30b-a3b:free"],r,r),A.aj(["name","Z.ai (free)","id","z-ai/glm-5.3:free"],r,r),A.aj(["name","Flint-v1.1","id","recursive/flint-v1.1:free"],r,r),A.aj(["name","Gemma 4 26B A4B","id","google/gemma-4-26b-a4b-it:free"],r,r),A.aj(["name","Intelect4","id","prime-intellect/intellect-4:free"],r,r)],q),A.b([],q))}}
 A.EY.prototype={
 gGE(){var s=this.w
 return s===$?this.w=A.lo(!0,null,!0,!0,null,new A.ape(this),!1):s},
