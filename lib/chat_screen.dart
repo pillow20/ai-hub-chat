@@ -45,7 +45,7 @@ class _ChatScreenState extends State<ChatScreen> {
     {'name': 'Z.ai (free)', 'id': 'z-ai/glm-5.3:free'},
     {'name': 'Flint-v1.1', 'id': 'recursive/flint-v1.1:free'},
     {'name': 'Gemma 4 26B A4B','id': 'google/gemma-4-26b-a4b-it:free'},
-    {'name': 'Poolside Laguna M1', 'id': 'poolside/laguna-m.1:free'},
+    {'name': 'Intelect4', 'id': 'prime-intellect/intellect-4:free'},
   ];
 
   late String _selectedModel;
