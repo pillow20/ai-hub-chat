@@ -62,11 +62,25 @@ class _ChatScreenState extends State<ChatScreen> {
     _selectedModel = _models[0]['id']!;
   }
 
+  String _cleanApiKey(String raw) {
+    // Вырезаем все пробелы, переносы и невидимые символы (ZWSP, BOM, NBSP, soft hyphen и т.п.)
+    var key = raw.replaceAll(
+      RegExp(r'[\s\u00A0\u00AD\u1680\u2000-\u200F\u2028\u2029\u202F\u205F\u2060\u3000\uFEFF]'),
+      '',
+    );
+    // Если случайно скопировали вместе с префиксом "Bearer "
+    if (key.toLowerCase().startsWith('bearer')) key = key.substring(6);
+    return key;
+  }
+
   Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
 
-    // Сохраняем исходную рабочую обработку API-ключа.
-    final apiKey = _apiKeyController.text.trim();
+    // Чистим ключ от невидимых символов, которые прилетают при копипасте.
+    final apiKey = _cleanApiKey(_apiKeyController.text);
+    if (apiKey != _apiKeyController.text) {
+      _apiKeyController.text = apiKey;
+    }
     final systemPrompt = _systemPromptController.text.trim();
 
     if (text.isEmpty || _isLoading) return;
@@ -81,6 +95,23 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
           content: const Text(
             'Введите OpenRouter API ключ',
+            style: TextStyle(color: Colors.white),
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (!apiKey.startsWith('sk-or-v1-')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: const Color(0xFFCF6679),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+          content: const Text(
+            'Это не API-ключ: ключ OpenRouter начинается с sk-or-v1-',
             style: TextStyle(color: Colors.white),
           ),
         ),
