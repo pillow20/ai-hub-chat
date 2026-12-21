@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:markdown/markdown.dart' as md;
 import 'dart:html' as html;
 import 'widgets/code_block_builder.dart';
 
@@ -63,10 +64,12 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
+
+    // Сохраняем исходную рабочую обработку API-ключа.
     final apiKey = _apiKeyController.text.trim();
     final systemPrompt = _systemPromptController.text.trim();
 
-    if (text.isEmpty) return;
+    if (text.isEmpty || _isLoading) return;
 
     if (apiKey.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -97,76 +100,168 @@ class _ChatScreenState extends State<ChatScreen> {
       final List<Map<String, dynamic>> apiMessages = [];
 
       if (systemPrompt.isNotEmpty) {
-        apiMessages.add({'role': 'system', 'content': systemPrompt});
+        apiMessages.add({
+          'role': 'system',
+          'content': systemPrompt,
+        });
       }
 
-      apiMessages.addAll(
-        _messages
-            .map((m) => {'role': m['role'], 'content': m['content']})
-            .toList(),
-      );
+      for (final message in _messages) {
+        apiMessages.add({
+          'role': message['role'],
+          'content': message['content'],
+        });
+      }
 
-      final response = await http.post(
-        Uri.parse('https://openrouter.ai/api/v1/chat/completions'),
-        headers: {
-          'Authorization': 'Bearer $apiKey',
-          'Content-Type': 'application/json',
-          'HTTP-Referer': 'https://localhost',
-          'X-Title': 'Flutter Chat Bot',
-        },
-        body: jsonEncode({
-          'model': _selectedModel,
-          'temperature': _temperature,
-          'max_tokens': _maxTokens,
-          'messages': apiMessages,
-        }),
+      const retryDelays = <Duration>[
+        Duration(seconds: 3),
+        Duration(seconds: 7),
+        Duration(seconds: 15),
+      ];
+
+      http.Response? response;
+
+      // Одна основная попытка и максимум три повтора при HTTP 429.
+      for (var attempt = 0; attempt <= retryDelays.length; attempt++) {
+        response = await http
+            .post(
+              Uri.parse('https://openrouter.ai/api/v1/chat/completions'),
+              headers: {
+                'Authorization': 'Bearer $apiKey',
+                'Content-Type': 'application/json; charset=utf-8',
+                'HTTP-Referer': 'https://localhost',
+                'X-Title': 'Flutter Chat Bot',
+              },
+              body: utf8.encode(
+                jsonEncode({
+                  'model': _selectedModel,
+                  'temperature': _temperature,
+                  'max_tokens': _maxTokens,
+                  'messages': apiMessages,
+                }),
+              ),
+            )
+            .timeout(const Duration(seconds: 90));
+
+        if (response.statusCode != 429 ||
+            attempt == retryDelays.length) {
+          break;
+        }
+
+        await Future.delayed(retryDelays[attempt]);
+      }
+
+      if (response == null) {
+        throw Exception('Сервер не вернул ответ.');
+      }
+
+      // Важно: декодируем именно response.bodyBytes, а не response.body.
+      final responseText = utf8.decode(
+        response.bodyBytes,
+        allowMalformed: true,
       );
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(utf8.decode(response.bodyBytes));
-        final reply = data['choices'][0]['message']['content'].toString();
+        final dynamic decoded = jsonDecode(responseText);
 
-        setState(() {
-          _messages.add({'role': 'assistant', 'content': reply});
-        });
-      } else {
-        final errorData = jsonDecode(response.body);
+        if (decoded is! Map<String, dynamic>) {
+          throw const FormatException('Неожиданный формат ответа сервера.');
+        }
 
+        final dynamic choices = decoded['choices'];
+        if (choices is! List || choices.isEmpty || choices.first is! Map) {
+          throw const FormatException(
+            'В ответе сервера отсутствует choices/message.',
+          );
+        }
+
+        final dynamic message = choices.first['message'];
+        final dynamic content =
+            message is Map ? message['content'] : null;
+
+        String reply;
+        if (content is String) {
+          reply = content;
+        } else if (content is List) {
+          // Некоторые модели возвращают content как массив текстовых частей.
+          reply = content
+              .where((part) => part is Map && part['type'] == 'text')
+              .map((part) => (part as Map)['text']?.toString() ?? '')
+              .where((part) => part.isNotEmpty)
+              .join('\n');
+        } else {
+          reply = content?.toString() ?? '';
+        }
+
+        if (reply.trim().isEmpty) {
+          reply = 'Модель вернула пустой ответ.';
+        }
+
+        if (!mounted) return;
         setState(() {
           _messages.add({
             'role': 'assistant',
-            'content':
-                'Ошибка: ${response.statusCode}\n${errorData['error']?['message'] ?? response.body}'
+            'content': reply,
+          });
+        });
+      } else {
+        String errorMessage = responseText;
+
+        try {
+          final dynamic errorData = jsonDecode(responseText);
+          if (errorData is Map) {
+            final dynamic error = errorData['error'];
+            errorMessage = error is Map
+                ? (error['message']?.toString() ?? responseText)
+                : (errorData['message']?.toString() ?? responseText);
+          }
+        } catch (_) {
+          // Показываем исходный ответ, если провайдер вернул не JSON.
+        }
+
+        if (response.statusCode == 429) {
+          errorMessage =
+              'Провайдер временно ограничил запросы (429). '
+              'Выполнены повторные попытки.\n$errorMessage';
+        }
+
+        if (!mounted) return;
+        setState(() {
+          _messages.add({
+            'role': 'assistant',
+            'content': 'Ошибка: ${response!.statusCode}\n$errorMessage',
           });
         });
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _messages.add({
           'role': 'assistant',
-          'content': 'Ошибка соединения: $e'
+          'content': 'Ошибка соединения: $e',
         });
       });
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+        _scrollToBottom();
 
-      _scrollToBottom();
-
-      if (_autoFocus) {
-        _messageFocusNode.requestFocus();
+        if (_autoFocus) {
+          _messageFocusNode.requestFocus();
+        }
       }
     }
   }
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      }
+      if (!mounted || !_scrollController.hasClients) return;
+
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
     });
   }
 
@@ -479,6 +574,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _buildChatBubble(Map<String, String> msg) {
     final isUser = msg['role'] == 'user';
+    final messageText = msg['content'] ?? '';
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -494,9 +590,7 @@ class _ChatScreenState extends State<ChatScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFF161618),
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: const Color(0xFF242427),
-                ),
+                border: Border.all(color: const Color(0xFF242427)),
               ),
               child: const Icon(
                 Icons.smart_toy_outlined,
@@ -528,138 +622,115 @@ class _ChatScreenState extends State<ChatScreen> {
                     color: Colors.black.withOpacity(0.08),
                     blurRadius: 5,
                     offset: const Offset(0, 2),
-                  )
+                  ),
                 ],
                 border: isUser
                     ? Border.all(
                         color: const Color(0xFF502799).withOpacity(0.5),
                       )
-                    : Border.all(
-                        color: const Color(0xFF242427),
-                      ),
+                    : Border.all(color: const Color(0xFF242427)),
               ),
-
-              // ДОБАВЛЕНА ФУНКЦИЯ КОПИРОВАНИЯ ВАШИХ СООБЩЕНИЙ
-              child: isUser
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          msg['content']!,
-                          style: const TextStyle(
-                            color: Color(0xFFF5F5F7),
-                            fontSize: 15,
-                            height: 1.35,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  MarkdownBody(
+                    data: messageText,
+                    selectable: true,
+                    extensionSet: md.ExtensionSet.gitHubFlavored,
+                    softLineBreak: true,
+                    onTapLink: (text, href, title) {
+                      if (href != null && href.isNotEmpty) {
+                        html.window.open(href, '_blank');
+                      }
+                    },
+                    builders: {
+                      'pre': CodeBlockBuilder(
+                        onDownload: (text, ext) =>
+                            _downloadFile(text, ext, context),
+                        onCopy: (text) =>
+                            _copyToClipboard(text, context),
+                      ),
+                    },
+                    styleSheet: MarkdownStyleSheet(
+                      p: const TextStyle(
+                        color: Color(0xFFE4E4E7),
+                        fontSize: 15,
+                        height: 1.45,
+                      ),
+                      h1: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      h2: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      h3: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      code: const TextStyle(
+                        backgroundColor: Color(0xFF28282B),
+                        fontFamily: 'monospace',
+                        fontSize: 13,
+                        color: Color(0xFFF43F5E),
+                      ),
+                      a: const TextStyle(
+                        color: Color(0xFF9D4EDD),
+                        decoration: TextDecoration.underline,
+                      ),
+                      listBullet: const TextStyle(
+                        color: Color(0xFF9D4EDD),
+                      ),
+                      blockquoteDecoration: BoxDecoration(
+                        color: const Color(0xFF3E2723),
+                        border: const Border(
+                          left: BorderSide(
+                            color: Color(0xFF9D4EDD),
+                            width: 4,
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            InkWell(
-                              onTap: () => _copyToClipboard(
-                                msg['content']!,
-                                context,
-                              ),
-                              borderRadius: BorderRadius.circular(6),
-                              child: Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.05),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: const Icon(
-                                  Icons.copy_rounded,
-                                  size: 16,
-                                  color: Colors.white54,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        MarkdownBody(
-                          data: msg['content']!,
-                          selectable: true,
-                          onTapLink: (text, href, title) {
-                            if (href != null) {
-                              html.window.open(href, '_blank');
-                            }
-                          },
-                          builders: {
-                            'pre': CodeBlockBuilder(
-                              onDownload: (text, ext) =>
-                                  _downloadFile(text, ext, context),
-                              onCopy: (text) =>
-                                  _copyToClipboard(text, context),
-                            ),
-                          },
-                          styleSheet: MarkdownStyleSheet(
-                            p: const TextStyle(
-                              color: Color(0xFFE4E4E7),
-                              fontSize: 15,
-                              height: 1.45,
-                            ),
-                            code: const TextStyle(
-                              backgroundColor: Color(0xFF28282B),
-                              fontFamily: 'monospace',
-                              fontSize: 13,
-                              color: Color(0xFFF43F5E),
-                            ),
-                            a: const TextStyle(
-                              color: Color(0xFF9D4EDD),
-                              decoration: TextDecoration.underline,
-                            ),
-                            listBullet: const TextStyle(
-                              color: Color(0xFF9D4EDD),
-                            ),
-                            blockquoteDecoration: BoxDecoration(
-                              color: const Color(0xFF3E2723),
-                              border: const Border(
-                                left: BorderSide(
-                                  color: Color(0xFF9D4EDD),
-                                  width: 4,
-                                ),
-                              ),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            blockquote: const TextStyle(
-                              color: Colors.yellow,
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.start,
-                          children: [
-                            InkWell(
-                              onTap: () => _copyToClipboard(
-                                msg['content']!,
-                                context,
-                              ),
-                              borderRadius: BorderRadius.circular(6),
-                              child: Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.05),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: const Icon(
-                                  Icons.copy_rounded,
-                                  size: 16,
-                                  color: Colors.white54,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      blockquote: const TextStyle(
+                        color: Colors.yellow,
+                        fontStyle: FontStyle.italic,
+                      ),
+                      tableHead: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      tableBody: const TextStyle(
+                        color: Color(0xFFE4E4E7),
+                      ),
                     ),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment:
+                        isUser ? Alignment.centerRight : Alignment.centerLeft,
+                    child: InkWell(
+                      onTap: () => _copyToClipboard(messageText, context),
+                      borderRadius: BorderRadius.circular(6),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.05),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Icon(
+                          Icons.copy_rounded,
+                          size: 16,
+                          color: Colors.white54,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -764,6 +835,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
       html.Url.revokeObjectUrl(url);
 
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
@@ -781,6 +853,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _copyToClipboard(String text, BuildContext context) {
     Clipboard.setData(ClipboardData(text: text));
+
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
