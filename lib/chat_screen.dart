@@ -665,7 +665,7 @@ class _ChatScreenState extends State<ChatScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  MarkdownBody(
+                  MathMarkdown(
                     data: messageText,
                     selectable: true,
                     extensionSet: md.ExtensionSet.gitHubFlavored,
