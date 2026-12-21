@@ -6,6 +6,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'dart:html' as html;
 import 'widgets/code_block_builder.dart';
+import 'widgets/math_markdown.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
